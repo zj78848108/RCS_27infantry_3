@@ -1,0 +1,310 @@
+#include "HTmotor.h"
+#include "delay.h"
+#include "can.h"
+#include "stdio.h"
+
+#define now 0
+#define last 1
+
+uint32_t DMMOTOR::GetControlStdId() const
+{
+	switch (function)
+	{
+	case MIT:
+		return control_ID;
+
+	case P_S:
+		return 0x100 + control_ID;
+
+	case SPEED:
+		return 0x200 + control_ID;
+
+	default:
+		return control_ID;
+	}
+}
+
+void buffer_append_int32(uint8_t* buffer, int32_t number, int16_t* index) {
+	buffer[(*index)++] = number >> 24;
+	buffer[(*index)++] = number >> 16;
+	buffer[(*index)++] = number >> 8;
+	buffer[(*index)++] = number;
+}
+void buffer_append_int16(uint8_t* buffer, int16_t number, int16_t* index) {
+	buffer[(*index)++] = number >> 8;
+	buffer[(*index)++] = number;
+}
+
+DMMOTOR& DMMOTOR::State_Decode(CAN& hcan, uint8_t idata[][8],uint8_t index)//接收反馈数据
+{
+	//浮点型数据
+	//receive_data[0]=电机id
+	state = (idata[index][0] >> 4) & 0x0F;
+	int direct = 0;
+	int tmp_value = 0;
+		tmp_value = (idata[index][1] << 8) | (idata[index][2]);//电机位置
+		pos = uint_to_float(tmp_value, P_MIN, P_MAX, 16);//浮点型
+	tmp_value = (idata[index][3] << 4) | (idata[index][4] >> 4);//转速
+	curSpeed = uint_to_float(tmp_value, V_MIN, V_MAX, 12);//转浮点型
+	tmp_value = (idata[index][5]) | ((idata[index][4] & 0x0f) << 8);
+	current = uint_to_float(tmp_value, C_MIN, C_MAX, 12);
+	torque = current * KT;//（力矩=电流*转矩常数，本产品转矩常数为 1.4Nm/A）
+
+	return *this;
+}
+
+
+void DMMOTOR::DMmotor_transmit(uint32_t index)
+{
+	// 保留主动失能：上层禁止时，不发送控制指令。
+	if (!enable_requested)
+	{
+		CanComm_ControlCmd(
+			GetCan(),
+			CMD_RESET_MODE,
+			GetControlStdId()
+		);
+		return;
+	}
+
+	// 未收到反馈或反馈为失能时，每100ms尝试使能。
+	if (GetCan().dm_rx_count[index] == 0 || state == 0)
+	{
+		uint32_t now_ms = HAL_GetTick();
+
+		if (now_ms - last_enable_ms >= 100U)
+		{
+			last_enable_ms = now_ms;
+			DMmotorinit();
+		}
+
+		return;
+	}
+
+	// Send control commands only after enabled feedback is confirmed.
+	if (state != 1)
+	{
+		return;
+	}
+	const uint8_t len = (function == SPEED) ? 4 : 8;
+
+	GetCan().Transmit(
+		GetControlStdId(),
+		GetCan().jointpdata[index],
+		len
+	);
+}
+
+void DMMOTOR::DMmotorinit()
+{
+	if (enable_requested)
+	{
+		CanComm_ControlCmd(GetCan(), CMD_MOTOR_MODE, GetControlStdId());
+	}
+}
+
+
+
+void DMMOTOR::SetTorque(float settorque)
+{
+	setTorque = settorque;
+}
+
+void DMMOTOR::SetPos(float p)
+{
+	if (p < pos_min)
+		p = pos_min;
+	if (p > pos_max)
+		p = pos_max;
+	setPos = p;
+}
+
+void DMMOTOR::SetMIT(float p, float v, float kp, float kd, float t_ff)
+{
+	SetPos(p);  
+
+	setSpeed = v;
+	Kp = kp;
+	Kd = kd;
+	setTorque = t_ff;
+}
+
+float DMMOTOR::GetPosition()
+{
+	return angle[now];
+}
+
+float DMMOTOR::GetSpeed()
+{
+	return curSpeed;
+}
+
+float DMMOTOR::GetTorque()
+{
+	return torque;
+}
+
+void  DMMOTOR::CanComm_ControlCmd(CAN& hcan, uint8_t cmd, uint32_t id)//使能帧
+{
+	uint8_t buf[8] = { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x00 };
+	switch (cmd)
+	{
+	case CMD_MOTOR_MODE:
+		buf[7] = 0xFC;//进入电机
+		break;
+
+	case CMD_RESET_MODE:
+		buf[7] = 0xFD;//退出电机
+		break;
+
+	case CMD_ZERO_POSITION:
+		buf[7] = 0xFE;//保存位置零点
+		break;
+
+	case CMD_CLEAR_MODE:
+		buf[7] = 0xFB;//清除错误
+		break;
+
+	default:
+		return; /* 直接退出函数 */
+	}
+	hcan.Transmit(id, buf, 8);
+}
+
+float DMMOTOR::uint_to_float(int x_int, float x_min, float x_max, int bits)
+{
+	float span = x_max - x_min;
+	float offset = x_min;
+	return ((float)x_int) * span / ((float)((1 << bits) - 1)) + offset;
+}
+
+int DMMOTOR::float_to_uint(float x, float x_min, float x_max, int bits)
+{
+	float span = x_max - x_min;
+	float offset = x_min;
+	return (int)((x - offset) * ((float)((1 << bits) - 1)) / span);
+}
+
+float DMMOTOR::getdeltaa(float diff)
+{
+	if (diff <= -PI)
+		diff += 2.0f * PI;
+	else if (diff > PI)
+		diff -= 2.0f * PI;
+	return diff;
+}
+
+float DMMOTOR::TANSFER2PI(float pos)
+{
+	while (pos > PI)
+	{
+		pos -= 2.0f * PI;
+	}
+
+	while (pos < -PI)
+	{
+		pos += 2.0f * PI;
+	}
+
+	return pos;
+}
+
+float DMMOTOR::YAW_SPINNING(float targetyaw)
+{
+
+	float actualyaw = TANSFER2PI(pos);
+
+	targetyaw = TANSFER2PI(targetyaw);
+
+	float error = getdeltaa(targetyaw - actualyaw);
+
+	float target_speed = pid[POSITION_PID].Position(error, 1000.0f);
+
+	target_speed = std::max(-1.5f, std::min(target_speed, 1.5f));//限制最大速度为1.5rad/s
+
+	return target_speed;
+}
+
+
+
+
+void DMMOTOR::DMmotor_Ontimer(CAN& hcan, float f_kp, float f_kd, uint8_t* odata)
+{
+	unsigned char* P = (unsigned char*)&setPos; // 定义一个无符号字符型指针p并指向f的地址
+	unsigned char* V = (unsigned char*)&setSpeed; // 定义一个无符号字符型指针p并指向f的地址
+	uint32_t p = 0, v = 0, kp = 0, kd = 0, t = 0;//位置给定，速度给定，位置比例系数，位置微分系数，转矩给定值
+	/* 限制输入的参数在定义的范围内 */
+	LIMIT_MIN_MAX(setPos, P_MIN, P_MAX);
+	LIMIT_MIN_MAX(setSpeed, V_MIN, V_MAX);
+	LIMIT_MIN_MAX(f_kp, KP_MIN, KP_MAX);
+	LIMIT_MIN_MAX(f_kd, KD_MIN, KD_MAX);
+	LIMIT_MIN_MAX(setTorque, T_MIN, T_MAX);
+
+	if (setPos < pos_min)
+		setPos = pos_min;
+
+	if (setPos > pos_max)
+		setPos = pos_max;
+
+	if (setPos < P_MIN)
+		setPos = P_MIN;
+
+	if (setPos > P_MAX)
+		setPos = P_MAX;
+
+	switch (function)
+	{
+	case MIT:
+		/* 根据协议，对float参数进行转换 */
+		p = float_to_uint(setPos, P_MIN, P_MAX, 16);//位置两个字节
+		v = float_to_uint(setSpeed, V_MIN, V_MAX, 12);//速度12位
+		kp = float_to_uint(f_kp, KP_MIN, KP_MAX, 12);//比例系数12位
+		kd = float_to_uint(f_kd, KD_MIN, KD_MAX, 12);//速度系数12位
+		t = float_to_uint(setTorque, T_MIN, T_MAX, 12);//前馈力矩（电流）
+		/* 根据传输协议，把数据转换为CAN命令数据字段并存入输出缓冲区*/
+
+		odata[0] = p >> 8;
+		odata[1] = p & 0xFF;
+		odata[2] = v >> 4;
+		odata[3] = ((v & 0xF) << 4) | (kp >> 8);
+		odata[4] = kp & 0xFF;
+		odata[5] = kd >> 4;
+		odata[6] = ((kd & 0xF) << 4) | (t >> 8);
+		odata[7] = t & 0xff;
+		break;
+
+	case P_S:
+		odata[0] = P[0];
+		odata[1] = P[1];
+		odata[2] = P[2];
+		odata[3] = P[3];
+		odata[4] = V[0];
+		odata[5] = V[1];
+		odata[6] = V[2];
+		odata[7] = V[3];
+		///* 根据协议，对float参数进行转换 */
+		//下面这种转换方式存在问题，留待以后解决，上面方法可用
+		//p = float_to_uint(setPos, P_MIN, P_MAX, 32);
+		//v = float_to_uint(setSpeed, V_MIN, V_MAX, 32);
+		///* 根据传输协议，把数据转换为CAN命令数据字段并存入输出缓冲区*/
+		//odata[id][0] = p & 0xff;
+		//odata[id][1] = (p >> 8) & 0xff;
+		//odata[id][2] = (p >> 16) & 0xff;
+		//odata[id][3] = (p >> 24) & 0xff;
+		//odata[id][4] = v & 0xff;
+		//odata[id][5] = (v >>8) & 0xff;
+		//odata[id][6] = (v >>16) & 0xff;
+		//odata[id][7] = (v >>24) & 0xff;
+		break;
+
+	case SPEED:
+		odata[0] = V[0];
+		odata[1] = V[1];
+		odata[2] = V[2];
+		odata[3] = V[3];
+		break;
+
+	default:
+		return; /* 直接退出函数 */
+	}
+}
