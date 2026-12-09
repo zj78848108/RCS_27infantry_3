@@ -122,7 +122,7 @@ void MotorUpdateTask(void* pvParameters)
 		}
 
 
-	vTaskDelayUntil(&xlastWakeTime, pdMS_TO_TICKS(2));//开始执行该任务之后1ms再执行该任务
+	vTaskDelayUntil(&xlastWakeTime, pdMS_TO_TICKS(1));//开始执行该任务之后1ms再执行该任务
 }
 }
 
@@ -153,7 +153,7 @@ void CanTransimtTask(void* pvParameters)
 			break;
 		}
 		
-		vTaskDelayUntil(&xlastWakeTime1, pdMS_TO_TICKS(1));//开始执行该任务之后1ms再执行该任务
+		vTaskDelayUntil(&xlastWakeTime1, pdMS_TO_TICKS(3));//开始执行该任务之后3ms再执行该任务
 
 	}
 }

@@ -36,7 +36,7 @@ constexpr auto MAXROLL = 15;//轮腿ROLL范围限制
 
 #define KT 1.4f
 enum { DM_ID1 = 0x01, DM_ID2, DM_ID3, DM_ID4, DM_ID5,DM_ID6 };
-enum  POSITION {SUPPLY,PITCH01,PITCH02,YAW };
+enum  POSITION {SUPPLY,PITCH01,PITCH02, YAW};
 enum  FUCTION_MODE { MIT, SPEED, P_S };
 typedef enum {
 	CAN_PACKET_SET_DUTY = 0, //占空比模式

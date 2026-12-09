@@ -29,47 +29,47 @@
 #include "Power_read.h"
 #include "xuc.h"
 
+//Motor can1_motor[CAN1_MOTOR_NUM] = {
+//	
+//	Motor(M3508,SPD,chassis, ID1, PID(1.5f, 0.0f, 0.5f,0.f)),//左前
+//	Motor(M3508,SPD,chassis, ID2, PID(1.5f, 0.0f, 0.5f,0.f)),//右前
+//	Motor(M6020,POS,swerve, ID5, PID(40.f, 0.0f, 1.5f,0.f),PID(20.0f, 0.f, 0.0f,0.f)),
+//	Motor(M6020,POS,swerve, ID6, PID(40.f, 0.0f, 1.5f,0.f),PID(20.0f, 0.f, 0.0f,0.f))
+//};
+//Motor can2_motor[CAN2_MOTOR_NUM] = {
+//	Motor(M3508,SPD,shooter, ID1, PID(10.0f, 0.1f, 0.5f,0.f)),
+//	Motor(M3508,SPD,shooter, ID2, PID(10.0f, 0.1f, 0.5f,0.f)),
+//	Motor(M3508,SPD,chassis, ID3, PID(1.5f, 0.0f, 0.5f,0.f)),//右后
+//	Motor(M3508,SPD,chassis, ID4, PID(1.5f, 0.0f, 0.5f,0.f)),//左后
+//	Motor(M6020,POS,swerve, ID7, PID(40.f, 0.0f, 1.5f,0.f),PID(20.0f, 0.f, 0.f,0.f)),
+//	Motor(M6020,POS,swerve, ID8, PID(40.f, 0.0f, 1.5f,0.f),PID(20.0f, 0.f, 0.f,0.f))
+//	
+//};
+
 Motor can1_motor[CAN1_MOTOR_NUM] = {
-	
+
 	Motor(M3508,SPD,chassis, ID1, PID(1.5f, 0.0f, 0.5f,0.f)),//左前
 	Motor(M3508,SPD,chassis, ID2, PID(1.5f, 0.0f, 0.5f,0.f)),//右前
+	Motor(M3508,SPD,chassis, ID3, PID(1.5f, 0.0f, 0.5f,0.f)),//右后
+	Motor(M3508,SPD,chassis, ID4, PID(1.5f, 0.0f, 0.5f,0.f)),//左后
+	
 	Motor(M6020,POS,swerve, ID5, PID(40.f, 0.0f, 1.5f,0.f),PID(20.0f, 0.f, 0.0f,0.f)),
-	Motor(M6020,POS,swerve, ID6, PID(40.f, 0.0f, 1.5f,0.f),PID(20.0f, 0.f, 0.0f,0.f))
+	Motor(M6020,POS,swerve, ID6, PID(40.f, 0.0f, 1.5f,0.f),PID(20.0f, 0.f, 0.0f,0.f)),
+	Motor(M6020,POS,swerve, ID7, PID(40.f, 0.0f, 1.5f,0.f),PID(20.0f, 0.f, 0.f,0.f)),
+	Motor(M6020,POS,swerve, ID8, PID(40.f, 0.0f, 1.5f,0.f),PID(20.0f, 0.f, 0.f,0.f))
 };
 Motor can2_motor[CAN2_MOTOR_NUM] = {
 	Motor(M3508,SPD,shooter, ID1, PID(10.0f, 0.1f, 0.5f,0.f)),
 	Motor(M3508,SPD,shooter, ID2, PID(10.0f, 0.1f, 0.5f,0.f)),
-	Motor(M3508,SPD,chassis, ID3, PID(1.5f, 0.0f, 0.5f,0.f)),//右后
-	Motor(M3508,SPD,chassis, ID4, PID(1.5f, 0.0f, 0.5f,0.f)),//左后
-	Motor(M6020,POS,swerve, ID7, PID(40.f, 0.0f, 1.5f,0.f),PID(20.0f, 0.f, 0.f,0.f)),
-	Motor(M6020,POS,swerve, ID8, PID(40.f, 0.0f, 1.5f,0.f),PID(20.0f, 0.f, 0.f,0.f))
 	
-};
 
-//Motor can1_motor[CAN1_MOTOR_NUM] = {
-//
-//	Motor(M3508,SPD,chassis, ID1, PID(1.5f, 0.0f, 0.5f,0.f)),//左前
-//	Motor(M3508,SPD,chassis, ID2, PID(1.5f, 0.0f, 0.5f,0.f)),//右前
-//	Motor(M3508,SPD,chassis, ID3, PID(1.5f, 0.0f, 0.5f,0.f)),//右后
-//	Motor(M3508,SPD,chassis, ID4, PID(1.5f, 0.0f, 0.5f,0.f)),//左后
-//	/*Motor(M3508,SPD,shooter, ID3, PID(10.0f, 0.1f, 0.5f,0.f)),
-//	Motor(M3508,SPD,shooter, ID4, PID(10.0f, 0.1f, 0.5f,0.f)),*/
-//	Motor(M6020,POS,swerve, ID5, PID(40.f, 0.0f, 1.5f,0.f),PID(20.0f, 0.f, 0.0f,0.f)),
-//	Motor(M6020,POS,swerve, ID6, PID(40.f, 0.0f, 1.5f,0.f),PID(20.0f, 0.f, 0.0f,0.f)),
-//	Motor(M6020,POS,swerve, ID7, PID(40.f, 0.0f, 1.5f,0.f),PID(20.0f, 0.f, 0.f,0.f)),
-//	Motor(M6020,POS,swerve, ID8, PID(40.f, 0.0f, 1.5f,0.f),PID(20.0f, 0.f, 0.f,0.f))
-//};
-//Motor can2_motor[CAN2_MOTOR_NUM] = {
-//	Motor(M3508,SPD,shooter, ID3, PID(10.0f, 0.1f, 0.5f,0.f))
-//	
-//
-//};
+};
 DMMOTOR DMmotor[DMMOTOR_NUM] = {
 	      //CANID MASTERID
 	DMMOTOR(0X09,0X09,SPEED, SUPPLY, 0.0f, 0.0f,can1),//供弹电机
 	DMMOTOR(0x05,0x05, P_S, PITCH01, -1.9f, 0.0f,can2),//小PITCH,-1.9是抬头
 	DMMOTOR(0x06,0x01, MIT, PITCH02, 0.0f, 1.4f,can2),//大PITCH,0.0是趴着
-	DMMOTOR(0X08,0X03, MIT, YAW, P_MIN, P_MAX,can1)
+	DMMOTOR(0X0A,0X01, MIT, YAW, P_MIN, P_MAX,can1)
 
 };
 
@@ -110,15 +110,20 @@ int main(void)
 			&can1_motor[1],//两个摩擦轮3508
 			&can1_motor[2],
 			&can1_motor[3],
+				& can1_motor[4],
+				& can1_motor[5],
+				& can1_motor[6],
+				& can1_motor[7],
+
 			
-			&can2_motor[0],
-			&can2_motor[1],
+			&can2_motor[0]
+			/*&can2_motor[1],
 			&can2_motor[2],
 			&can2_motor[3],
 			&can2_motor[4],
-			&can2_motor[5],
+			&can2_motor[5],*/
 
-			                                                    
+			  
 	});
 
 	ctrl.swerve_motor[0].zero_ecd = 6975.0f;//左前
